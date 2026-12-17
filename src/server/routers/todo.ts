@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 
 const id = z.string().min(1);
 const title = z.string().trim().min(1, "Title can't be empty").max(200);
+const notes = z.string().trim().max(800);
 
 // Om uppgiften inte finns (P2025) skickas ett NOT_FOUND
 function rethrowNotFound(error: unknown): never {
@@ -30,9 +31,9 @@ export const todoRouter = router({
 
   // Skapar en ny uppgift
   create: publicProcedure
-    .input(z.object({ title }))
+    .input(z.object({title, notes: notes.optional() }))
     .mutation(({ ctx, input }) =>
-      ctx.prisma.todo.create({ data: { title: input.title } }),
+      ctx.prisma.todo.create({ data: { title: input.title, notes: input.notes } }),
     ),
 
   // Uppdaterar titel och/eller om den är klar
@@ -41,6 +42,7 @@ export const todoRouter = router({
       z.object({
         id,
         title: title.optional(),
+        notes: notes.optional(),
         completed: z.boolean().optional(),
       }),
     )

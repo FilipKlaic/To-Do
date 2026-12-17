@@ -11,6 +11,7 @@ model Todo {
   id        String   @id @default(cuid())
   title     String
   completed Boolean  @default(false)
+  notes     String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

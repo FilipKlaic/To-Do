@@ -30,6 +30,7 @@ export function ToDoApp() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [newTitle, setNewTitle] = useState("");
+  const [newNote, setNewNote] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
   const todosQuery = useQuery(trpc.todo.list.queryOptions());
@@ -62,6 +63,7 @@ export function ToDoApp() {
               ? {
                   ...todo,
                   title: input.title ?? todo.title,
+                  notes: input.notes ?? todo.notes,
                   completed: input.completed ?? todo.completed,
                 }
               : todo,
@@ -117,7 +119,7 @@ export function ToDoApp() {
     event.preventDefault();
     const title = newTitle.trim();
     if (!title) return;
-    createTodo.mutate({ title });
+    createTodo.mutate({ title, notes: newNote.trim() });
   }
 
   // Visar en röd notis när något går fel
@@ -148,22 +150,30 @@ export function ToDoApp() {
         </Group>
 
         <form onSubmit={handleSubmit}>
-          <Group gap="sm">
+          <Stack gap="xs">
+            <Group gap="sm">
+              <TextInput
+                flex={1}
+                placeholder="What needs to be done?"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.currentTarget.value)}
+                maxLength={200}
+              />
+              <Button
+                type="submit"
+                loading={createTodo.isPending}
+                disabled={!newTitle.trim()}
+              >
+                Add
+              </Button>
+            </Group>
             <TextInput
-              flex={1}
-              placeholder="What needs to be done?"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.currentTarget.value)}
-              maxLength={200}
+              placeholder="Any notes?"
+              value={newNote}
+              onChange={(e) => setNewNote(e.currentTarget.value)}
+              maxLength={800}
             />
-            <Button
-              type="submit"
-              loading={createTodo.isPending}
-              disabled={!newTitle.trim()}
-            >
-              Add
-            </Button>
-          </Group>
+          </Stack>
         </form>
 
         <SegmentedControl
@@ -200,6 +210,9 @@ export function ToDoApp() {
                   updateToDo.mutate({ id: todo.id, completed })
                 }
                 onRename={(title) => updateToDo.mutate({ id: todo.id, title })}
+                onNotesChange={(notes) =>
+                  updateToDo.mutate({ id: todo.id, notes })
+                }
                 onDelete={() => deleteTodo.mutate({ id: todo.id })}
               />
             ))}
