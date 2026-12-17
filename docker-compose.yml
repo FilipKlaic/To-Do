@@ -1,0 +1,24 @@
+# Postgres for the To-do app. Run with Rancher Desktop (dockerd/moby engine):
+#   docker compose up -d
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: todo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo
+      POSTGRES_DB: todo
+    ports:
+      # Host port 5433 so it doesn't clash with other local Postgres instances on 5432.
+      - "5433:5432"
+    volumes:
+      - todo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  todo-db-data:
