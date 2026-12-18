@@ -15,7 +15,12 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconMoon, IconSitemap, IconSun } from "@tabler/icons-react";
+import {
+  IconMoon,
+  IconSitemap,
+  IconSun,
+  IconTrophy,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -38,6 +43,10 @@ export function ToDoApp() {
   // Hämtar listan på nytt från servern
   const refreshList = () =>
     queryClient.invalidateQueries({ queryKey: listKey });
+  // Hämtar Node-RED:s räknare på nytt (loggen längst ner)
+  const allTimeKey = trpc.nodeRed.completedCount.queryKey();
+  const refreshAllTimeCount = () =>
+    queryClient.invalidateQueries({ queryKey: allTimeKey });
 
   const todos = todosQuery.data ?? [];
   const activeCount = todos.filter((todo) => !todo.completed).length;
@@ -77,7 +86,11 @@ export function ToDoApp() {
           queryClient.setQueryData(listKey, context.previous);
         showError(error);
       },
-      onSettled: refreshList,
+      onSettled: (_data, _error, input) => {
+        // Bara när något bockas av kan Node-RED:s räknare ha ändrats
+        if (input.completed) refreshAllTimeCount();
+        return refreshList();
+      },
     }),
   );
 
@@ -89,11 +102,12 @@ export function ToDoApp() {
     }),
   );
 
-  // Skapar en uppgift och tömmer fältet när det gick bra
+  // Skapar en uppgift och tömmer fälten när det gick bra
   const createTodo = useMutation(
     trpc.todo.create.mutationOptions({
       onSuccess: () => {
         setNewTitle("");
+        setNewNote("");
         return refreshList();
       },
       onError: showError,
@@ -236,8 +250,30 @@ export function ToDoApp() {
             </Button>
           </Group>
         )}
+
+        <CompletedLog />
       </Stack>
     </Container>
+  );
+}
+
+function CompletedLog() {
+  const trpc = useTRPC();
+  const { data: count, isPending } = useQuery(
+    trpc.nodeRed.completedCount.queryOptions(),
+  );
+
+  if (isPending) return null;
+
+  return (
+    <Group gap={6} justify="center">
+      <IconTrophy size={14} color="var(--mantine-color-dimmed)" />
+      <Text size="xs" c="dimmed">
+        {count == null
+          ? "Completed counter unavailable. Is the Node-RED flow deployed?"
+          : `${count} ${count === 1 ? "task" : "tasks"} completed all time · counted by Node-RED`}
+      </Text>
+    </Group>
   );
 }
 

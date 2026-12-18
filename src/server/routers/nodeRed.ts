@@ -17,4 +17,19 @@ export const nodeRedRouter = router({
       }
     },
   ),
+
+  // Hämtar hur många uppgifter som någonsin blivit klara, räknat av Node-RED-flödet.
+  // null betyder att Node-RED inte svarar eller att flödet inte är deployat
+  completedCount: publicProcedure.query(async (): Promise<number | null> => {
+    try {
+      const res = await fetch(`${NODE_RED_URL}/todo-completed/count`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return null;
+      const body: { count?: unknown } = await res.json();
+      return typeof body.count === "number" ? body.count : null;
+    } catch {
+      return null;
+    }
+  }),
 });

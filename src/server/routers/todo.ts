@@ -2,6 +2,7 @@ import { z } from "zod";
 import { publicProcedure, router } from "../trpc";
 import { TRPCError } from "@trpc/server";
 import { Prisma } from "@/generated/prisma/client";
+import { reportTodoCompleted } from "../node-red-events";
 
 const id = z.string().min(1);
 const title = z.string().trim().min(1, "Title can't be empty").max(200);
@@ -46,9 +47,16 @@ export const todoRouter = router({
         completed: z.boolean().optional(),
       }),
     )
-    .mutation(({ ctx, input: { id, ...data } }) =>
-      ctx.prisma.todo.update({ where: { id }, data }).catch(rethrowNotFound),
-    ),
+    .mutation(async ({ ctx, input: { id, ...data } }) => {
+      const todo = await ctx.prisma.todo
+        .update({ where: { id }, data })
+        .catch(rethrowNotFound);
+
+      // Node-RED räknar alla uppgifter som någonsin blivit klara
+      if (data.completed) await reportTodoCompleted(id);
+
+      return todo;
+    }),
 
   // Tar bort en uppgift
   delete: publicProcedure
